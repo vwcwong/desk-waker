@@ -3,6 +3,7 @@
 #include "freertos/task.h"
 #include "microlink.h"
 #include "nvs_flash.h"
+#include "usb_wake.h"
 #include "wifi.h"
 
 static const char *TAG = "desk_waker";
@@ -23,6 +24,7 @@ void app_main(void)
     }
     ESP_ERROR_CHECK(err);
 
+    usb_wake_init();
     wifi_connect_blocking(CONFIG_WAKE_WIFI_SSID, CONFIG_WAKE_WIFI_PASSWORD);
 
     microlink_config_t cfg = {

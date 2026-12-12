@@ -1,3 +1,4 @@
 dependencies:
   idf: ">=5.3"
   camm2325/microlink: "^2.3.0"
+  espressif/esp_tinyusb: "~1.7.0"
