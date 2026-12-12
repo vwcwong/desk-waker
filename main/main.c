@@ -35,17 +35,6 @@ static void on_packet(microlink_udp_socket_t *sock, uint32_t src_ip, uint16_t sr
 {
     char src[16];
     microlink_ip_to_str(src_ip, src);
-
-    const char *secret = CONFIG_WAKE_SECRET;
-    size_t secret_len = strlen(secret);
-    while (len > 0 && (data[len - 1] == '\n' || data[len - 1] == '\r')) {
-        len--;
-    }
-    if (len != secret_len || memcmp(data, secret, len) != 0) {
-        ESP_LOGW(TAG, "ignored %u-byte packet from %s", (unsigned)len, src);
-        return;
-    }
-
     ESP_LOGI(TAG, "wake request from %s", src);
     const char *reply = usb_wake_host() ? "ok\n" : "failed\n";
     microlink_udp_send(sock, src_ip, src_port, reply, strlen(reply));
