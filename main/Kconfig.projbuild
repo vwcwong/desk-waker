@@ -1,0 +1,6 @@
+menu "Desk Waker"
+    config WAKE_WIFI_SSID
+        string "Wi-Fi SSID"
+    config WAKE_WIFI_PASSWORD
+        string "Wi-Fi password"
+endmenu

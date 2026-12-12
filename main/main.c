@@ -1,4 +1,5 @@
 #include "nvs_flash.h"
+#include "wifi.h"
 
 void app_main(void)
 {
@@ -8,4 +9,6 @@ void app_main(void)
         err = nvs_flash_init();
     }
     ESP_ERROR_CHECK(err);
+
+    wifi_connect_blocking(CONFIG_WAKE_WIFI_SSID, CONFIG_WAKE_WIFI_PASSWORD);
 }

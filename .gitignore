@@ -1,4 +1,5 @@
 sdkconfig
 sdkconfig.old
+sdkconfig.credentials
 build/
 managed_components/
