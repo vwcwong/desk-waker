@@ -55,6 +55,33 @@ void usb_wake_init(void)
     ESP_ERROR_CHECK(tinyusb_driver_install(&cfg));
 }
 
+static bool wait_hid_ready(TickType_t timeout)
+{
+    TickType_t start = xTaskGetTickCount();
+    while (!tud_hid_ready()) {
+        if (xTaskGetTickCount() - start >= timeout) {
+            return false;
+        }
+        vTaskDelay(pdMS_TO_TICKS(5));
+    }
+    return true;
+}
+
+static bool tap_shift(void)
+{
+    if (!tud_hid_keyboard_report(0, KEYBOARD_MODIFIER_LEFTSHIFT, NULL)) {
+        ESP_LOGW(TAG, "Shift press report not sent");
+        return false;
+    }
+    vTaskDelay(pdMS_TO_TICKS(20));
+    // The press report may still be in flight; sending before it completes drops the release.
+    if (!wait_hid_ready(pdMS_TO_TICKS(500)) || !tud_hid_keyboard_report(0, 0, NULL)) {
+        ESP_LOGE(TAG, "Shift release report not sent, key may be held");
+        return false;
+    }
+    return true;
+}
+
 bool usb_wake_host(void)
 {
     if (tud_suspended()) {
@@ -67,9 +94,9 @@ bool usb_wake_host(void)
         return false;
     }
     // Host is awake: tap Shift so a blanked display/screensaver also wakes.
-    tud_hid_keyboard_report(0, KEYBOARD_MODIFIER_LEFTSHIFT, NULL);
-    vTaskDelay(pdMS_TO_TICKS(20));
-    tud_hid_keyboard_report(0, 0, NULL);
+    if (!tap_shift()) {
+        return false;
+    }
     ESP_LOGI(TAG, "host awake, sent Shift tap");
     return true;
 }
