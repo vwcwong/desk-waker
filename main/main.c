@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -13,6 +15,27 @@ static void on_state(microlink_t *ml, microlink_state_t state, void *ctx)
     if (state == ML_STATE_AUTH_FAILED) {
         ESP_LOGE(TAG, "Tailscale auth failed: auth key rejected or node key expired");
     }
+}
+
+static void on_packet(microlink_udp_socket_t *sock, uint32_t src_ip, uint16_t src_port,
+                      const uint8_t *data, size_t len, void *ctx)
+{
+    char src[16];
+    microlink_ip_to_str(src_ip, src);
+
+    const char *secret = CONFIG_WAKE_SECRET;
+    size_t secret_len = strlen(secret);
+    while (len > 0 && (data[len - 1] == '\n' || data[len - 1] == '\r')) {
+        len--;
+    }
+    if (len != secret_len || memcmp(data, secret, len) != 0) {
+        ESP_LOGW(TAG, "ignored %u-byte packet from %s", (unsigned)len, src);
+        return;
+    }
+
+    ESP_LOGI(TAG, "wake request from %s", src);
+    const char *reply = usb_wake_host() ? "ok\n" : "failed\n";
+    microlink_udp_send(sock, src_ip, src_port, reply, strlen(reply));
 }
 
 void app_main(void)
@@ -40,5 +63,8 @@ void app_main(void)
     }
     char ip[16];
     microlink_ip_to_str(microlink_get_vpn_ip(ml), ip);
-    ESP_LOGI(TAG, "on tailnet as %s", ip);
+    ESP_LOGI(TAG, "on tailnet as %s, listening on UDP %d", ip, CONFIG_WAKE_UDP_PORT);
+
+    microlink_udp_socket_t *sock = microlink_udp_create(ml, CONFIG_WAKE_UDP_PORT);
+    microlink_udp_set_rx_callback(sock, on_packet, NULL);
 }
