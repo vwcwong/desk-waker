@@ -3,4 +3,9 @@ menu "Desk Waker"
         string "Wi-Fi SSID"
     config WAKE_WIFI_PASSWORD
         string "Wi-Fi password"
+    config WAKE_TS_AUTH_KEY
+        string "Tailscale auth key (tskey-auth-...)"
+    config WAKE_DEVICE_NAME
+        string "Tailnet device name"
+        default "desk-waker"
 endmenu
