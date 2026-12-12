@@ -26,8 +26,9 @@ remote wakeup (host suspended) or taps Shift (host awake), then replies `ok` or
 
    With [direnv](https://direnv.net), run `direnv allow` once to enter it
    automatically.
-2. Create a Tailscale auth key, then disable key expiry for the device once it
-   joins.
+2. Add the [Tailscale policy](#tailscale-policy) below to your tailnet, then
+   create an auth key with the tag `tag:desk-waker`. Tagged devices have key
+   expiry disabled.
 3. Copy `sdkconfig.credentials.example` to `sdkconfig.credentials` and fill it
    in. It is applied only when `sdkconfig` is created, so delete `sdkconfig`
    after changing it.
@@ -41,9 +42,29 @@ remote wakeup (host suspended) or taps Shift (host awake), then replies `ok` or
    After flashing, tap RST to boot the firmware. Once running, the USB port is a
    keyboard only, so reflash via download mode.
 
+## Tailscale policy
+
+In the admin console's policy file, declare the tag and allow your devices to
+reach the board on its UDP port only:
+
+```jsonc
+"tagOwners": {
+  "tag:desk-waker": ["autogroup:admin"],
+},
+"grants": [
+  {"src": ["autogroup:member"], "dst": ["tag:desk-waker"], "ip": ["udp:9"]},
+],
+```
+
+Grants only add access, so the default policy's allow-all grant
+(`"src": ["*"], "dst": ["*"]`) still opens every port on the board. Replace it
+with grants for your other traffic, such as
+`{"src": ["autogroup:member"], "dst": ["autogroup:self"], "ip": ["*"]}` to let
+your own devices reach each other.
+
 ## Use
 
-From any tailnet device (replace `9` if you changed the port):
+From a device the policy allows (replace `9` if you changed the port):
 
 ```bash
 echo -n 'your-secret' | nc -u -w2 desk-waker 9
