@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "esp_log.h"
+#include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "microlink.h"
@@ -9,6 +10,15 @@
 #include "wifi.h"
 
 static const char *TAG = "desk_waker";
+
+#define TAILNET_TIMEOUT_MS (2 * 60 * 1000)
+
+static void restart(const char *reason)
+{
+    ESP_LOGE(TAG, "%s, restarting", reason);
+    vTaskDelay(pdMS_TO_TICKS(1000));
+    esp_restart();
+}
 
 static void on_state(microlink_t *ml, microlink_state_t state, void *ctx)
 {
@@ -55,16 +65,26 @@ void app_main(void)
         .device_name = CONFIG_WAKE_DEVICE_NAME,
     };
     microlink_t *ml = microlink_init(&cfg);
+    if (ml == NULL) {
+        restart("MicroLink init failed");
+    }
     microlink_set_state_callback(ml, on_state, NULL);
     ESP_ERROR_CHECK(microlink_start(ml));
 
+    TickType_t start = xTaskGetTickCount();
     while (!microlink_is_connected(ml)) {
+        if (xTaskGetTickCount() - start >= pdMS_TO_TICKS(TAILNET_TIMEOUT_MS)) {
+            restart("not on tailnet after 2 minutes");
+        }
         vTaskDelay(pdMS_TO_TICKS(500));
     }
     char ip[16];
     microlink_ip_to_str(microlink_get_vpn_ip(ml), ip);
-    ESP_LOGI(TAG, "on tailnet as %s, listening on UDP %d", ip, CONFIG_WAKE_UDP_PORT);
 
     microlink_udp_socket_t *sock = microlink_udp_create(ml, CONFIG_WAKE_UDP_PORT);
+    if (sock == NULL) {
+        restart("UDP socket create failed");
+    }
     microlink_udp_set_rx_callback(sock, on_packet, NULL);
+    ESP_LOGI(TAG, "on tailnet as %s, listening on UDP %d", ip, CONFIG_WAKE_UDP_PORT);
 }
