@@ -82,11 +82,28 @@ static bool tap_shift(void)
     return true;
 }
 
+static TaskHandle_t resume_tap_task;
+
+// Some hosts resume with the display still off; a keypress once the bus is back turns it on.
+static void tap_after_resume(void *arg)
+{
+    if (wait_hid_ready(pdMS_TO_TICKS(10000))) {
+        ESP_LOGI(TAG, "host resumed, Shift tap %s", tap_shift() ? "sent" : "failed");
+    } else {
+        ESP_LOGW(TAG, "host did not resume within 10 s");
+    }
+    resume_tap_task = NULL;
+    vTaskDelete(NULL);
+}
+
 bool usb_wake_host(void)
 {
     if (tud_suspended()) {
         bool ok = tud_remote_wakeup();
         ESP_LOGI(TAG, "host suspended, remote wakeup %s", ok ? "sent" : "refused (wakeup not armed by host)");
+        if (ok && resume_tap_task == NULL) {
+            xTaskCreate(tap_after_resume, "resume_tap", 3072, NULL, 5, &resume_tap_task);
+        }
         return ok;
     }
     if (!tud_hid_ready()) {
