@@ -11,6 +11,9 @@
 
 static const char *TAG = "desk_waker";
 
+_Static_assert(sizeof(CONFIG_WAKE_WIFI_SSID) > 1, "set CONFIG_WAKE_WIFI_SSID in sdkconfig.credentials");
+_Static_assert(sizeof(CONFIG_WAKE_TS_AUTH_KEY) > 1, "set CONFIG_WAKE_TS_AUTH_KEY in sdkconfig.credentials");
+
 #define TAILNET_TIMEOUT_MS (2 * 60 * 1000)
 
 static void restart(const char *reason)
