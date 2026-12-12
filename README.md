@@ -16,8 +16,16 @@ remote wakeup (host suspended) or taps Shift (host awake), then replies `ok` or
 
 ## Setup
 
-1. Install ESP-IDF v5.5 into `~/esp/esp-idf`. `idf.sh` runs `idf.py` with
-   Python 3.12, cmake and ninja from nix.
+1. Install [Nix](https://nixos.org/download) with flakes enabled. Enter the
+   development shell, which provides ESP-IDF and its toolchain pinned by
+   `flake.lock`:
+
+   ```bash
+   nix develop
+   ```
+
+   With [direnv](https://direnv.net), run `direnv allow` once to enter it
+   automatically.
 2. Create a Tailscale auth key, then disable key expiry for the device once it
    joins.
 3. Copy `sdkconfig.credentials.example` to `sdkconfig.credentials` and fill it
@@ -26,8 +34,8 @@ remote wakeup (host suspended) or taps Shift (host awake), then replies `ok` or
 4. Put the board in download mode (hold BOOT, tap RST), then flash:
 
    ```bash
-   ./idf.sh set-target esp32s3
-   ./idf.sh -p /dev/ttyACM0 flash
+   idf.py set-target esp32s3
+   idf.py -p /dev/ttyACM0 flash
    ```
 
    After flashing, tap RST to boot the firmware. Once running, the USB port is a
