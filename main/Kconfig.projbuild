@@ -10,6 +10,7 @@ menu "Desk Waker"
         default "desk-waker"
     config WAKE_UDP_PORT
         int "UDP port to listen on"
+        range 1 65535
         default 9
     config WAKE_SECRET
         string "Payload that triggers a wake"

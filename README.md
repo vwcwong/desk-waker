@@ -4,8 +4,9 @@ ESP32-S3 firmware that wakes a desktop from sleep over Tailscale.
 
 The board joins the tailnet via [MicroLink](https://github.com/CamM2325/microlink)
 and plugs into the desktop as a USB keyboard. When it receives the configured
-secret on UDP port 9, it sends a USB remote wakeup (host suspended) or taps
-Shift (host awake), then replies `ok` or `failed`.
+secret on its UDP port (`CONFIG_WAKE_UDP_PORT`, default 9), it sends a USB
+remote wakeup (host suspended) or taps Shift (host awake), then replies `ok` or
+`failed`.
 
 ## Hardware
 
@@ -34,7 +35,7 @@ Shift (host awake), then replies `ok` or `failed`.
 
 ## Use
 
-From any tailnet device:
+From any tailnet device (replace `9` if you changed the port):
 
 ```bash
 echo -n 'your-secret' | nc -u -w2 desk-waker 9
