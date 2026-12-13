@@ -1,0 +1,11 @@
+[Unit]
+Description=Set logind IdleHint from Wayland idle state
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/swayidle -w idlehint 60
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

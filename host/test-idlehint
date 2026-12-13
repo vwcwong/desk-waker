@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Checks whether the desktop session gets marked idle in logind (IdleHint),
+# which autosuspend's LocalDesktop check relies on.
+set -u
+
+timeout_s=${1:-300}
+session=$(loginctl show-user "$USER" -p Display --value)
+[ -n "$session" ] || { echo "No graphical session found for $USER"; exit 2; }
+
+idle_state() { loginctl show-session "$session" -p IdleHint --value; }
+inhibitions() {
+    busctl --user get-property org.kde.Solid.PowerManagement \
+        /org/kde/Solid/PowerManagement/PolicyAgent \
+        org.kde.Solid.PowerManagement.PolicyAgent ActiveInhibitions 2>/dev/null
+}
+
+echo "Session:      $session"
+echo "swayidle:     $(systemctl --user is-active swayidle-idlehint.service)"
+echo "Inhibitions:  $(inhibitions)"
+echo
+echo "Stop touching keyboard and mouse now. Waiting up to ${timeout_s}s..."
+
+start=$(date +%s)
+while (( $(date +%s) - start < timeout_s )); do
+    if [ "$(idle_state)" = yes ]; then
+        inhibitions_while_idle=$(inhibitions)
+        idle_after=$(( $(date +%s) - start ))
+        break
+    fi
+    sleep 2
+done
+
+echo
+if [ -n "${idle_after:-}" ]; then
+    echo "PASS: session marked idle after ${idle_after}s"
+    echo "Inhibitions while idle: $inhibitions_while_idle"
+    result=0
+else
+    echo "FAIL: session not marked idle within ${timeout_s}s"
+    echo "Inhibitions now: $(inhibitions)"
+    result=1
+fi
+loginctl show-session "$session" -p IdleHint -p IdleSinceHint
+echo
+echo "Recent autosuspend decisions:"
+journalctl -u autosuspend --since "-${timeout_s}s" --no-pager -o cat 2>/dev/null \
+    | grep -v -e 'Starting new check' -e 'Resetting state' \
+    | sed 's/.*INFO - //' | sort | uniq -c
+exit "$result"

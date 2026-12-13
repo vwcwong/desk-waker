@@ -70,6 +70,32 @@ From a device the policy allows (replace `9` if you changed the port):
 echo -n wake | nc -u -w2 desk-waker 9
 ```
 
+## Desktop suspend
+
+`host/` holds the desktop side: it suspends after 15 minutes with no local
+input, SSH session, load or tailnet traffic, and no app keeping it awake.
+
+- `autosuspend.conf`: [autosuspend](https://autosuspend.readthedocs.io) checks,
+  copied to `/etc`.
+- `swayidle-idlehint.service`: marks the KDE Wayland session idle in logind
+  after 60 seconds without input. Plasma never does, so autosuspend's session
+  check would always see it as active.
+- `test-idlehint`: waits for the session to be marked idle and reports what
+  autosuspend decided meanwhile.
+
+Install on Ubuntu with KDE Plasma (Wayland):
+
+```bash
+sudo apt install autosuspend swayidle
+host/install.sh
+```
+
+The script copies the config to `/etc` and symlinks the user files, so edits to
+them in the repo apply directly. Rerun it after changing `autosuspend.conf`.
+
+To test, run `test-idlehint` and leave the keyboard and mouse alone; it should
+pass after about 60 seconds.
+
 ## Notes
 
 - MicroLink defaults to the Dallas DERP relay; set `CONFIG_ML_DERP_REGION` for
