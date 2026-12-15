@@ -72,8 +72,8 @@ echo -n wake | nc -u -w2 desk-waker 9
 
 ## Desktop suspend
 
-`host/` holds the desktop side: it suspends after 15 minutes with no local
-input, SSH session, load or tailnet traffic, and no app keeping it awake.
+`host/` holds the desktop side: between midnight and 8am, it suspends after
+15 minutes with no local input, SSH session, load or tailnet traffic, and no app keeping it awake.
 
 - `autosuspend.conf`: [autosuspend](https://autosuspend.readthedocs.io) checks,
   copied to `/etc`.
