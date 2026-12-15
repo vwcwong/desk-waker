@@ -6,6 +6,8 @@ The board joins the tailnet via [MicroLink](https://github.com/CamM2325/microlin
 and plugs into the desktop as a USB keyboard. When it receives any UDP packet
 on its port (`CONFIG_WAKE_UDP_PORT`, default 9), it sends a USB remote wakeup
 (host suspended) or taps Shift (host awake), then replies `ok` or `failed`.
+It also wakes the desktop the same way every day at 8am
+(`CONFIG_WAKE_DAILY_HOUR`), using the board's clock synced over NTP.
 The tailnet policy decides who can send that packet.
 
 ## Hardware
@@ -30,7 +32,8 @@ The tailnet policy decides who can send that packet.
    create an auth key with the tag `tag:desk-waker`. Tagged devices have key
    expiry disabled.
 3. Copy `sdkconfig.credentials.example` to `sdkconfig.credentials` and fill it
-   in. It is applied only when `sdkconfig` is created, so delete `sdkconfig`
+   in. `CONFIG_WAKE_TZ` is your time zone as a
+   [POSIX TZ string](https://www.gnu.org/software/libc/manual/html_node/TZ-Variable.html). It is applied only when `sdkconfig` is created, so delete `sdkconfig`
    after changing it.
 4. Put the board in download mode (hold BOOT, tap RST), then flash:
 
