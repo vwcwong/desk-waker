@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "daily_wake.h"
 #include "esp_log.h"
 #include "esp_system.h"
 #include "freertos/FreeRTOS.h"
@@ -13,6 +14,7 @@ static const char *TAG = "desk_waker";
 
 _Static_assert(sizeof(CONFIG_WAKE_WIFI_SSID) > 1, "set CONFIG_WAKE_WIFI_SSID in sdkconfig.credentials");
 _Static_assert(sizeof(CONFIG_WAKE_TS_AUTH_KEY) > 1, "set CONFIG_WAKE_TS_AUTH_KEY in sdkconfig.credentials");
+_Static_assert(sizeof(CONFIG_WAKE_TZ) > 1, "set CONFIG_WAKE_TZ in sdkconfig.credentials");
 
 #define TAILNET_TIMEOUT_MS (2 * 60 * 1000)
 
@@ -51,6 +53,7 @@ void app_main(void)
 
     usb_wake_init();
     wifi_connect_blocking(CONFIG_WAKE_WIFI_SSID, CONFIG_WAKE_WIFI_PASSWORD);
+    daily_wake_start();
 
     microlink_config_t cfg = {
         .auth_key = CONFIG_WAKE_TS_AUTH_KEY,

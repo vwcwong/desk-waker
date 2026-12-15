@@ -12,4 +12,10 @@ menu "Desk Waker"
         int "UDP port to listen on"
         range 1 65535
         default 9
+    config WAKE_DAILY_HOUR
+        int "Hour to wake the host each day (local time)"
+        range 0 23
+        default 8
+    config WAKE_TZ
+        string "Time zone as a POSIX TZ string (e.g. AEST-10AEDT,M10.1.0,M4.1.0/3)"
 endmenu
